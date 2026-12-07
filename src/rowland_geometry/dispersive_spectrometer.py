@@ -242,6 +242,8 @@ class DispersiveSpectrometer:
             raise ValueError("bin_width must be finite and greater than 0.")
 
         energy = self.profile_analyzer_energy
+        e_min = np.min(energy)
+        e_max = np.max(energy)
 
         x = self._geometry.profile_analyzer_x
         strip_height = self._geometry.profile_analyzer_weight
@@ -249,14 +251,8 @@ class DispersiveSpectrometer:
         dx = x[1] - x[0]
         area_weight = strip_height * dx
 
-        e_min = np.min(energy)
-        e_max = np.max(energy)
-
-        edges = np.arange(
-            e_min,
-            e_max + bin_width,
-            bin_width,
-        )
+        n_bins = max(1, int(np.ceil((e_max - e_min) / bin_width)))
+        edges = np.linspace(e_min, e_max, n_bins + 1)
 
         response, edges = np.histogram(
             energy,
@@ -268,6 +264,10 @@ class DispersiveSpectrometer:
 
         if np.max(response) > 0:
             response = response / np.max(response)
+
+        # Include zero-intensity boundaries.
+        energy_axis = np.concatenate(([e_min], energy_axis, [e_max]))
+        response = np.concatenate(([0.0], response, [0.0]))
 
         return energy_axis, response
 
